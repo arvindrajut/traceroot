@@ -27,4 +27,7 @@ def count_tokens(text: str | None, model: str) -> int:
     except KeyError:
         encoding = tiktoken.get_encoding("cl100k_base")
 
-    return len(encoding.encode(text))
+    # Trace text is untrusted user/model content. A literal special-token string
+    # such as "<|endoftext|>" must count as ordinary text; tiktoken's default
+    # (disallowed_special="all") raises ValueError and would abort the whole OTLP batch.
+    return len(encoding.encode(text, disallowed_special=()))

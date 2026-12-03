@@ -1,5 +1,7 @@
 """Unit tests for token counting."""
 
+import pytest
+
 from worker.tokens.usage import CLAUDE_CHARS_PER_TOKEN, count_tokens
 
 
@@ -25,3 +27,12 @@ class TestCountTokens:
 
     def test_none_text_returns_zero(self):
         assert count_tokens(None, "gpt-4o") == 0
+
+    @pytest.mark.parametrize(
+        "special", ["<|endoftext|>", "<|fim_prefix|>", "<|fim_middle|>", "<|endofprompt|>"]
+    )
+    @pytest.mark.parametrize("model", ["gpt-4o", "gpt-4", "some-unknown-model"])
+    def test_special_token_strings_are_counted_as_text(self, special, model):
+        """Literal special-token strings in trace text must not raise (#3525)."""
+        tokens = count_tokens(f"user said {special} then stopped", model)
+        assert tokens > 0
