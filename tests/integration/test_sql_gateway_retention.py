@@ -78,8 +78,10 @@ def as_plan(gateway: Gateway, seeded_project: str, monkeypatch) -> Iterator[Call
     """A TestClient authenticated as the seeded project on the given billing plan.
 
     The route builds its service with no arguments, so the class is swapped for one bound
-    to the real read-only client, as the service suite does.
+    to the real read-only client, as the service suite does. Billing is on, as on the
+    cloud: with ENABLE_BILLING=false there are no plan windows to test.
     """
+    monkeypatch.setenv("ENABLE_BILLING", "true")
     monkeypatch.setattr(sql_router, "SqlQueryService", lambda: SqlQueryService(client=gateway.ro))
 
     def for_plan(plan: str) -> TestClient:

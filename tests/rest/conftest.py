@@ -32,3 +32,15 @@ def _cleanup_app_overrides():
 
     yield
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def _billing_enabled(monkeypatch):
+    """Run as the cloud does unless a test says otherwise.
+
+    Plan limits (retention windows, quotas) apply only with billing on, which is
+    what CI sees (no .env). The repo .env.example turns billing off for self-host,
+    so without this a local .env would silently switch those tests to self-host.
+    Tests of the self-host path set ENABLE_BILLING=false themselves.
+    """
+    monkeypatch.setenv("ENABLE_BILLING", "true")

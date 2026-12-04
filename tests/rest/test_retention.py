@@ -105,3 +105,23 @@ class TestClampRetentionWindow:
         result_sa, _ = clamp_retention_window("free", old)
         expected = _now_naive() - timedelta(days=15, hours=1)
         assert abs((result_sa - expected).total_seconds()) < 2
+
+
+class TestSelfHostWithoutBilling:
+    """ENABLE_BILLING=false has no plans, so no plan window limits reads."""
+
+    @pytest.fixture(autouse=True)
+    def _billing_disabled(self, monkeypatch):
+        monkeypatch.setenv("ENABLE_BILLING", "false")
+
+    @pytest.mark.parametrize("plan", ["free", "starter", "pro", "enterprise", "bogus"])
+    def test_no_cutoff_for_any_plan(self, plan):
+        assert get_retention_cutoff(plan) is None
+
+    def test_old_trace_is_readable_by_id(self):
+        enforce_retention_by_time("free", _now_naive() - timedelta(days=30))
+
+    def test_list_window_is_not_clamped(self):
+        old = _now_naive() - timedelta(days=30)
+        assert clamp_retention_window("free", old) == (old, None)
+        assert clamp_retention_window("free", None) == (None, None)

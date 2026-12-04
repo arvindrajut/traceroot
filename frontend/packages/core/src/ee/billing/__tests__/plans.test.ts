@@ -12,6 +12,7 @@ import {
   isLoopRunBlocked,
   isIngestionBlocked,
   hasEntitlement,
+  getRetentionDays,
   PLANS,
   planFeatures,
 } from "../plans.ts";
@@ -110,6 +111,27 @@ describe("isIngestionBlocked", () => {
   it("respects ENABLE_BILLING=false (unblocks all)", () => {
     vi.stubEnv("ENABLE_BILLING", "false");
     expect(isIngestionBlocked(PlanType.FREE, 9_999_999)).toBe(false);
+  });
+});
+
+describe("getRetentionDays", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("gives each plan its window, and an unknown plan the narrowest", () => {
+    vi.stubEnv("ENABLE_BILLING", "true");
+    expect(getRetentionDays(PlanType.FREE)).toBe(15);
+    expect(getRetentionDays(PlanType.STARTER)).toBe(30);
+    expect(getRetentionDays(PlanType.PRO)).toBe(90);
+    expect(getRetentionDays(PlanType.ENTERPRISE)).toBeNull();
+    expect(getRetentionDays("bogus")).toBe(15);
+  });
+
+  it("respects ENABLE_BILLING=false (no window on any plan)", () => {
+    vi.stubEnv("ENABLE_BILLING", "false");
+    expect(getRetentionDays(PlanType.FREE)).toBeNull();
+    expect(getRetentionDays("bogus")).toBeNull();
   });
 });
 

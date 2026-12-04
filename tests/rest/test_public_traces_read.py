@@ -603,3 +603,27 @@ class TestPublicTracesRetentionGate:
         mock_reader.get_trace.return_value = old_trace
         resp = free_client.get("/api/v1/public/traces/abc123/export", headers=AUTH_HEADER)
         assert resp.status_code == 403
+
+    def test_self_host_reads_an_old_trace_and_lists_unclamped(
+        self, free_client, mock_reader, monkeypatch
+    ):
+        # ENABLE_BILLING=false (self-host) has no plans; a workspace's stored
+        # plan is still the "free" default, and must not cap reads at 15 days.
+        monkeypatch.setenv("ENABLE_BILLING", "false")
+        mock_reader.get_trace.return_value = dict(
+            TRACE_DETAIL, trace_start_time=_now_naive() - timedelta(days=30)
+        )
+        assert (
+            free_client.get("/api/v1/public/traces/abc123", headers=AUTH_HEADER).status_code == 200
+        )
+
+        mock_reader.list_traces.return_value = {
+            "data": [],
+            "meta": {"page": 0, "limit": 50, "total": 0},
+        }
+        old = _now_naive() - timedelta(days=30)
+        resp = free_client.get(
+            f"/api/v1/public/traces?start_after={old.isoformat()}", headers=AUTH_HEADER
+        )
+        assert resp.status_code == 200
+        assert mock_reader.list_traces.call_args.kwargs["start_after"] == old

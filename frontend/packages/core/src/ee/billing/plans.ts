@@ -191,8 +191,12 @@ export const FAIL_CLOSED_RETENTION_DAYS = 15;
  * string (billingPlan often arrives untyped) and fails closed to the most
  * restrictive window for anything unrecognized. hasOwnProperty guards against
  * prototype-chain keys (e.g. "constructor") resolving to a bogus window.
+ *
+ * Without billing (ENABLE_BILLING=false, the self-host setting) there are no
+ * plans, so there is no window, whatever the workspace's stored plan.
  */
 export function getRetentionDays(plan: string): number | null {
+  if (!isBillingEnabled()) return null;
   return Object.prototype.hasOwnProperty.call(RETENTION_DAYS, plan)
     ? RETENTION_DAYS[plan as PlanType]
     : FAIL_CLOSED_RETENTION_DAYS;
